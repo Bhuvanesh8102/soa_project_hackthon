@@ -24,8 +24,8 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
         return (exchange, chain) -> {
             String path = exchange.getRequest().getURI().getPath();
 
-            // 1. Bypass authentication check for login endpoint
-            if (path.startsWith("/auth/login")) {
+            // 1. Bypass authentication check for login endpoint and frontend HTML UI
+            if (path.startsWith("/auth/login") || path.endsWith(".html") || path.equals("/")) {
                 return chain.filter(exchange);
             }
 
@@ -45,6 +45,16 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
 
             try {
                 jwtUtil.validateToken(token);
+                String role = jwtUtil.extractRole(token);
+
+                // 3. Role-Based Authorization (RBAC): Only ROLE_DOCTOR can issue Rx or delete doctors
+                String method = exchange.getRequest().getMethod().name();
+                if ((path.contains("/prescriptions") && "POST".equals(method)) || "DELETE".equals(method)) {
+                    if (!"ROLE_DOCTOR".equals(role)) {
+                        exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                        return exchange.getResponse().setComplete();
+                    }
+                }
             } catch (Exception e) {
                 exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
                 return exchange.getResponse().setComplete();

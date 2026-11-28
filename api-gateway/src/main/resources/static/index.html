@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthConnect | Multi-Vendor Telemedicine Engine (PS047)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --secondary: #0f172a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px; background: var(--secondary); color: #fff; display: flex;
+      flex-direction: column; padding: 24px 16px; position: fixed; height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 24px; border-bottom: 1px solid #1e293b; }
+    .brand-icon {
+      width: 36px; height: 36px; background: var(--primary); border-radius: 10px;
+      display: grid; place-items: center; font-weight: 700; font-size: 18px;
+    }
+    .brand h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand span { font-size: 11px; color: #94a3b8; display: block; }
+
+    .nav { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav button {
+      background: transparent; border: none; color: #cbd5e1; padding: 11px 14px;
+      border-radius: 8px; text-align: left; font-size: 14px; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.15s;
+    }
+    .nav button:hover, .nav button.active { background: #1e293b; color: #fff; }
+    .nav button.active { border-left: 3px solid var(--primary); background: rgba(37,99,235,0.18); }
+
+    .sys-pill {
+      background: #1e293b; padding: 12px; border-radius: 10px; font-size: 12px; color: #94a3b8;
+    }
+    .sys-pill .dot {
+      display: inline-block; width: 8px; height: 8px; background: var(--success);
+      border-radius: 50%; margin-right: 6px;
+    }
+
+    /* Main Content */
+    .main { margin-left: 260px; flex: 1; padding: 24px 32px; max-width: calc(100vw - 260px); }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--card); padding: 16px 24px; border-radius: 12px;
+      border: 1px solid var(--border); display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .topbar h1 { font-size: 18px; font-weight: 700; }
+    .topbar p { font-size: 12px; color: var(--muted); }
+
+    .auth-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select, input {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; outline: none; background: #fff; color: var(--text);
+    }
+    select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+    .btn {
+      padding: 9px 14px; border-radius: 8px; border: none; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex;
+      align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { opacity: 0.92; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.92; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .token-badge {
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: #fee2e2; color: #b91c1c;
+    }
+    .token-badge.logged-in { background: #dcfce7; color: #15803d; }
+
+    /* KPI Grid */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi {
+      background: var(--card); padding: 18px 20px; border-radius: 12px;
+      border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .kpi span { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi h3 { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--text); }
+
+    /* Sections & Cards */
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+      padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .card-header h3 { font-size: 15px; font-weight: 700; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .form-group input, .form-group select { width: 100%; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 11px 12px; background: #f8fafc; color: var(--muted);
+      font-weight: 600; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+
+    .pill {
+      padding: 4px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; display: inline-block;
+    }
+    .pill-green { background: #dcfce7; color: #15803d; }
+    .pill-red { background: #fee2e2; color: #b91c1c; }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+
+    /* Live API Console Drawer */
+    .console-card { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 16px 20px; }
+    .console-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .status-tag {
+      padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #334155;
+    }
+    .status-200 { background: #166534; color: #bbf7d0; }
+    .status-400 { background: #991b1b; color: #fecaca; }
+    pre {
+      font-family: 'Consolas', monospace; font-size: 12px; color: #38bdf8;
+      max-height: 200px; overflow: auto; white-space: pre-wrap;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(10px);
+      transition: 0.25s; pointer-events: none; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">H+</div>
+      <div>
+        <h2>HealthConnect</h2>
+        <span>Telemedicine Engine • PS047</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="active" onclick="switchTab('doctors', this)">🩺 Practitioners</button>
+      <button onclick="switchTab('patients', this)">🧑‍🤝‍🧑 Patients</button>
+      <button onclick="switchTab('appointments', this)">📅 Consultations (Feign)</button>
+      <button onclick="switchTab('prescriptions', this)">💊 Digital Prescriptions</button>
+    </nav>
+
+    <div class="sys-pill">
+      <div><span class="dot"></span>Gateway: <b>:8080</b> • Eureka: <b>:8761</b></div>
+      <div style="margin-top:4px;">Team: <b>PS47-S-04-03</b></div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- Top Security & Auth Header -->
+    <header class="topbar">
+      <div>
+        <h1>Multi-Vendor Telemedicine & Virtual Consultation Portal</h1>
+        <p>Spring Cloud Gateway + Eureka Discovery + JWT RBAC + MySQL Persistence</p>
+      </div>
+
+      <div class="auth-controls">
+        <span id="authBadge" class="token-badge">Unauthenticated</span>
+        <select id="roleSelect">
+          <option value="doctor">Doctor (ROLE_DOCTOR)</option>
+          <option value="patient">Patient (ROLE_PATIENT)</option>
+        </select>
+        <button class="btn btn-primary" onclick="login()">🔑 Login & Get JWT</button>
+        <button class="btn btn-outline" onclick="test401()">🛡️ Test 401</button>
+      </div>
+    </header>
+
+    <!-- Live KPI Counters -->
+    <section class="kpis">
+      <div class="kpi">
+        <span>Total Practitioners</span>
+        <h3 id="kpiTotalDocs">0</h3>
+      </div>
+      <div class="kpi">
+        <span>Available Doctors Now</span>
+        <h3 id="kpiAvailDocs" style="color: var(--success);">0</h3>
+      </div>
+      <div class="kpi">
+        <span>Registered Patients</span>
+        <h3 id="kpiPatients">0</h3>
+      </div>
+      <div class="kpi">
+        <span>Confirmed Consultations</span>
+        <h3 id="kpiBookings" style="color: var(--primary);">0</h3>
+      </div>
+    </section>
+
+    <!-- TAB 1: PRACTITIONERS -->
+    <section id="tab-doctors" class="section active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>Register New Doctor</h3></div>
+          <div class="form-group">
+            <label>Doctor Full Name</label>
+            <input id="docName" placeholder="e.g. Dr. Arvind Rao" />
+          </div>
+          <div class="form-group">
+            <label>Medical Specialty</label>
+            <input id="docSpec" placeholder="e.g. Cardiology" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addDoctor()">+ Add Practitioner</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Practitioner Directory</h3>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="loadDoctors(false)">All</button>
+              <button class="btn btn-success btn-sm" onclick="loadDoctors(true)">Available Only</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Doctor Name</th><th>Specialty</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="docTableBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);">Login to load practitioners...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PATIENTS -->
+    <section id="tab-patients" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>Register Patient</h3></div>
+          <div class="form-group">
+            <label>Patient Name</label>
+            <input id="patName" placeholder="e.g. Sai Mukesh" />
+          </div>
+          <div class="form-group">
+            <label>Age</label>
+            <input id="patAge" type="number" placeholder="e.g. 21" />
+          </div>
+          <div class="form-group">
+            <label>Medical History / Symptoms</label>
+            <input id="patHistory" placeholder="e.g. Routine Checkup" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addPatient()">+ Save Patient to SQL</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Patient Records</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadPatients()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Patient Name</th><th>Age</th><th>Medical History</th></tr>
+              </thead>
+              <tbody id="patTableBody">
+                <tr><td colspan="4" style="text-align:center;color:var(--muted);">Click Refresh after login...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: APPOINTMENTS -->
+    <section id="tab-appointments" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>Book Virtual Consultation</h3></div>
+          <div class="form-group">
+            <label>Practitioner ID</label>
+            <input id="bookDocId" type="number" placeholder="e.g. 1" />
+          </div>
+          <div class="form-group">
+            <label>Patient Name</label>
+            <input id="bookPatName" placeholder="e.g. Bhuvanesh" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="bookAppointment()">⚡ Book & Lock Slot (Feign)</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Scheduled Consultations</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadAppointments()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Code</th><th>Doctor</th><th>Patient</th><th>Status</th><th>Virtual Room</th></tr>
+              </thead>
+              <tbody id="apptTableBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);">No consultations loaded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRESCRIPTIONS -->
+    <section id="tab-prescriptions" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>Issue Digital Prescription (RBAC)</h3></div>
+          <div class="form-group">
+            <label>Patient ID</label>
+            <input id="rxPatId" type="number" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Medications</label>
+            <input id="rxMed" placeholder="e.g. Amoxicillin 500mg" />
+          </div>
+          <div class="form-group">
+            <label>Dosage Instructions</label>
+            <input id="rxDose" value="Twice daily after meals for 5 days" />
+          </div>
+          <button class="btn btn-success" style="width:100%;" onclick="issueRx()">💊 Issue Prescription (Doctor Only)</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Prescription History</h3>
+            <div style="display:flex; gap:6px;">
+              <input id="rxFilterId" type="number" placeholder="Patient ID" style="width:110px;padding:5px 8px;" />
+              <button class="btn btn-primary btn-sm" onclick="filterRx()">Filter</button>
+              <button class="btn btn-outline btn-sm" onclick="loadAllRx()">All</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Rx ID</th><th>Patient ID</th><th>Medications</th><th>Dosage</th><th>Issued Date</th></tr>
+              </thead>
+              <tbody id="rxTableBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);">Click All or Filter after login...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live HTTP & JSON Inspector -->
+    <section class="console-card">
+      <div class="console-header">
+        <span style="font-size:13px;font-weight:600;">📡 Live API Gateway Telemetry & Response Inspector</span>
+        <span id="httpStatusTag" class="status-tag">READY</span>
+      </div>
+      <pre id="jsonOut">Authenticate using "Login & Get JWT" above to begin interacting with all 6 microservices...</pre>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    let jwtToken = "";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function logResponse(status, endpoint, data) {
+      const tag = document.getElementById("httpStatusTag");
+      tag.textContent = `HTTP ${status} • ${endpoint}`;
+      tag.className = "status-tag " + (status >= 200 && status < 300 ? "status-200" : "status-400");
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function callApi(url, method = "GET", body = null, auth = true) {
+      const headers = { "Content-Type": "application/json" };
+      if (auth && jwtToken) headers["Authorization"] = "Bearer " + jwtToken;
+      const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : null });
+      const text = await res.text();
+      let parsed;
+      try { parsed = JSON.parse(text); } catch { parsed = text || { status: res.status }; }
+      logResponse(res.status, `${method} ${url}`, parsed);
+      return { status: res.status, data: parsed };
+    }
+
+    async function login() {
+      const user = document.getElementById("roleSelect").value;
+      const res = await callApi(`/auth/login?username=${user}&password=password123`, "POST", null, false);
+      if (res.status === 200 && res.data.token) {
+        jwtToken = res.data.token;
+        const badge = document.getElementById("authBadge");
+        badge.textContent = `✓ ${res.data.role}`;
+        badge.classList.add("logged-in");
+        showToast(`Logged in as ${res.data.role}`);
+        refreshDashboard();
+      }
+    }
+
+    async function test401() {
+      await callApi("/api/v1/practitioners", "GET", null, false);
+      showToast("Tested unauthorized request (401 expected)");
+    }
+
+    async function refreshDashboard() {
+      await Promise.all([loadDoctors(false), loadPatients(), loadAppointments(), loadAllRx()]);
+    }
+
+    async function loadDoctors(onlyAvailable) {
+      const url = onlyAvailable ? "/api/v1/practitioners/available" : "/api/v1/practitioners";
+      const res = await callApi(url);
+      if (res.status === 200 && Array.isArray(res.data)) {
+        const docs = res.data;
+        if (!onlyAvailable) {
+          document.getElementById("kpiTotalDocs").textContent = docs.length;
+          document.getElementById("kpiAvailDocs").textContent = docs.filter(d => d.available).length;
+        }
+        document.getElementById("docTableBody").innerHTML = docs.map(d => `
+          <tr>
+            <td><b>#${d.id}</b></td>
+            <td>${d.name}</td>
+            <td><span class="pill pill-blue">${d.specialty}</span></td>
+            <td>${d.available ? '<span class="pill pill-green">AVAILABLE</span>' : '<span class="pill pill-red">BOOKED</span>'}</td>
+            <td>
+              ${d.available
+                ? `<button class="btn btn-primary btn-sm" onclick="quickBook(${d.id})">Book</button>`
+                : `<button class="btn btn-outline btn-sm" onclick="releaseDoc(${d.id})">Release</button>`}
+              <button class="btn btn-danger btn-sm" onclick="deleteDoc(${d.id})">Delete</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function addDoctor() {
+      const name = document.getElementById("docName").value.trim();
+      const spec = document.getElementById("docSpec").value.trim();
+      if (!name || !spec) return showToast("Enter doctor name and specialty");
+      const res = await callApi(`/api/v1/practitioners/quick-add?name=${encodeURIComponent(name)}&specialty=${encodeURIComponent(spec)}`, "POST");
+      if (res.status === 201 || res.status === 200) {
+        showToast("Doctor added to SQL");
+        document.getElementById("docName").value = "";
+        document.getElementById("docSpec").value = "";
+        loadDoctors(false);
+      }
+    }
+
+    async function releaseDoc(id) {
+      const res = await callApi(`/api/v1/practitioners/${id}/release`, "PUT");
+      if (res.status === 200) { showToast(`Doctor #${id} released`); loadDoctors(false); }
+    }
+
+    async function deleteDoc(id) {
+      const res = await callApi(`/api/v1/practitioners/${id}`, "DELETE");
+      if (res.status === 403) showToast("403 Forbidden: Only ROLE_DOCTOR can delete!");
+      if (res.status === 200) { showToast(`Doctor #${id} deleted`); loadDoctors(false); }
+    }
+
+    function quickBook(docId) {
+      document.getElementById("bookDocId").value = docId;
+      switchTab("appointments", document.querySelectorAll(".nav button")[2]);
+      showToast(`Selected Doctor #${docId} for booking`);
+    }
+
+    async function loadPatients() {
+      const res = await callApi("/api/v1/patients");
+      if (res.status === 200 && Array.isArray(res.data)) {
+        document.getElementById("kpiPatients").textContent = res.data.length;
+        document.getElementById("patTableBody").innerHTML = res.data.map(p => `
+          <tr>
+            <td><b>#${p.id}</b></td>
+            <td>${p.name}</td>
+            <td>${p.age} yrs</td>
+            <td>${p.medicalHistory}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function addPatient() {
+      const name = document.getElementById("patName").value.trim();
+      const age = document.getElementById("patAge").value || 22;
+      const hist = document.getElementById("patHistory").value.trim() || "General Checkup";
+      if (!name) return showToast("Enter patient name");
+      const res = await callApi(`/api/v1/patients/quick-add?name=${encodeURIComponent(name)}&age=${age}&medicalHistory=${encodeURIComponent(hist)}`, "POST");
+      if (res.status === 201 || res.status === 200) {
+        showToast("Patient saved to SQL");
+        document.getElementById("patName").value = "";
+        loadPatients();
+      }
+    }
+
+    async function bookAppointment() {
+      const docId = document.getElementById("bookDocId").value;
+      const patName = document.getElementById("bookPatName").value.trim();
+      if (!docId || !patName) return showToast("Enter Practitioner ID and Patient Name");
+      const res = await callApi(`/api/v1/appointments/book?practitionerId=${docId}&patientName=${encodeURIComponent(patName)}`, "POST");
+      if (res.status === 200) {
+        showToast("Consultation booked via OpenFeign!");
+        loadAppointments();
+        loadDoctors(false);
+      } else if (res.status === 409) {
+        showToast("409 Conflict: Doctor is already booked!");
+      }
+    }
+
+    async function loadAppointments() {
+      const res = await callApi("/api/v1/appointments");
+      if (res.status === 200 && Array.isArray(res.data)) {
+        document.getElementById("kpiBookings").textContent = res.data.length;
+        document.getElementById("apptTableBody").innerHTML = res.data.map(a => `
+          <tr>
+            <td><b>${a.appointmentCode || ('APT-' + a.id)}</b></td>
+            <td>${a.practitionerName || ('Doctor #' + a.practitionerId)}</td>
+            <td>${a.patientName}</td>
+            <td><span class="pill pill-green">${a.status || 'CONFIRMED'}</span></td>
+            <td><a href="${a.consultationRoomUrl}" target="_blank" style="color:var(--primary);font-weight:600;">Join Room ↗</a></td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function issueRx() {
+      const patientId = Number(document.getElementById("rxPatId").value || 1);
+      const medications = document.getElementById("rxMed").value.trim();
+      const dosageInstructions = document.getElementById("rxDose").value.trim();
+      if (!medications) return showToast("Enter medication name");
+      const res = await callApi("/api/v1/prescriptions", "POST", {
+        appointmentId: 101, patientId, practitionerId: 1, medications, dosageInstructions
+      });
+      if (res.status === 403) showToast("403 Forbidden: Patients cannot issue prescriptions!");
+      if (res.status === 201 || res.status === 200) {
+        showToast("Prescription issued & stored in SQL!");
+        document.getElementById("rxMed").value = "";
+        loadAllRx();
+      }
+    }
+
+    async function loadAllRx() {
+      const res = await callApi("/api/v1/prescriptions");
+      renderRxTable(res);
+    }
+
+    async function filterRx() {
+      const id = document.getElementById("rxFilterId").value || 1;
+      const res = await callApi(`/api/v1/prescriptions/patient/${id}`);
+      renderRxTable(res);
+    }
+
+    function renderRxTable(res) {
+      if (res.status === 200 && Array.isArray(res.data)) {
+        document.getElementById("rxTableBody").innerHTML = res.data.map(r => `
+          <tr>
+            <td><b>#RX-${r.id}</b></td>
+            <td>Patient #${r.patientId}</td>
+            <td><b>${r.medications}</b></td>
+            <td>${r.dosageInstructions}</td>
+            <td>${r.issuedDate}</td>
+          </tr>
+        `).join("");
+      }
+    }
+  </script>
+</body>
+</html>
