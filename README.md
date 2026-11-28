@@ -5,3 +5,5 @@
 - Practitioner Service 8082: Multi-specialty catalog, Availability filtering, Slot locking
 - Patient Service 8081: Patient registration and medical history
 - Appointment Service 8083 and Prescription Service 8084: OpenFeign booking and Digital Rx
+ 
+## Latest Update: Full CRUD and Role-Based Authorization 
